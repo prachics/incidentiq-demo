@@ -1,4 +1,4 @@
-import { Activity, ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Clock3, Fingerprint, Layers3, ListChecks, RotateCcw, Terminal, Wrench } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, ChevronRight, CircleHelp, ListChecks, RotateCcw, Terminal, Wrench } from 'lucide-react'
 import type { DecisionBody, Detail, ToolCall } from '../types'
 import ApprovalCard from './ApprovalCard'
 import ClaimsCard from './ClaimsCard'
@@ -93,25 +93,15 @@ export default function Investigation({ inv, demo, canDecide, onDecide, onCheck 
   return (
     <article className="investigation">
       <header className="incident-header">
-        <div className="incident-meta"><span>{inv.id}</span><span><Clock3 size={14} /> Opened {ago(inv.created_at)}</span></div>
+        <div className="incident-meta"><span>{inv.id}</span><StatusPill status={inv.status} /></div>
         <h1>{incidentTitle(inv)}</h1>
         {impact && <p className="incident-description">{impact.detail}.</p>}
+        <dl className="incident-properties">
+          <div><dt>{impact ? 'Affected area' : 'Diagnostic checks'}</dt><dd>{impact?.area ?? inv.tool_calls.length}</dd></div>
+          <div><dt>Agent confidence</dt><dd>{proposal?.confidence != null ? `${Math.round(proposal.confidence * 100)}%` : proposal?.abstained ? 'Insufficient evidence' : 'Pending'}</dd></div>
+          <div><dt>Opened</dt><dd><time dateTime={inv.created_at}>{ago(inv.created_at)}</time></dd></div>
+        </dl>
       </header>
-
-      <dl className="summary-grid">
-        <div className="panel summary-tile">
-          <dt><Activity size={16} /> Status</dt>
-          <dd><StatusPill status={inv.status} /></dd>
-        </div>
-        <div className="panel summary-tile">
-          <dt>{impact ? <Layers3 size={16} /> : <Terminal size={16} />}{impact ? 'Affected area' : 'Diagnostic checks'}</dt>
-          <dd>{impact?.area ?? inv.tool_calls.length}</dd>
-        </div>
-        <div className="panel summary-tile">
-          <dt><Fingerprint size={16} /> Agent confidence</dt>
-          <dd>{proposal?.confidence != null ? `${Math.round(proposal.confidence * 100)}%` : proposal?.abstained ? 'Insufficient evidence' : 'Pending'}</dd>
-        </div>
-      </dl>
 
       <ol className="workflow" aria-label="Investigation progress">
         <li data-state={started ? 'done' : 'current'} aria-current={!started ? 'step' : undefined}>
@@ -127,13 +117,10 @@ export default function Investigation({ inv, demo, canDecide, onDecide, onCheck 
 
       {inv.failure_reason && <p className="error-notice" role="alert">{inv.failure_reason}</p>}
 
-      <div className="investigation-grid">
-        <div className="investigation-column">
-          <section className="panel diagnosis" aria-labelledby="diagnosis-title">
-            <header className="section-heading">
-              <span className="section-icon"><Activity size={19} /></span>
-              <h2 id="diagnosis-title">Diagnosis</h2>
-            </header>
+      <div className="investigation-grid" data-has-approval={inv.approvals.length > 0}>
+        <div className="diagnosis-column">
+          <section className="diagnosis" aria-labelledby="diagnosis-title">
+            <h2 id="diagnosis-title">Diagnosis</h2>
             {proposal?.abstained ? (
               <div className="diagnosis-copy">
                 <h3><CircleHelp size={17} /> Insufficient evidence</h3>
@@ -144,51 +131,51 @@ export default function Investigation({ inv, demo, canDecide, onDecide, onCheck 
                 <div className="diagnosis-copy"><h3>Likely cause</h3><p>{inv.id === 'IQ-DEMO-1'
                   ? 'A checkout API release exhausted the payments database’s connection pool. Requests to the checkout API timed out, slowing down the web frontend.'
                   : proposal.root_cause}</p></div>
-                {proposal.remediation && <div className="recommendation"><ArrowRight size={17} />
-                  <div><h3>Recommended action</h3><p>{proposal.remediation}</p></div>
+                {proposal.remediation && <div className="recommendation">
+                  <h3>Recommendation</h3><p>{proposal.remediation}</p>
                 </div>}
                 {inv.final_summary && <div className="diagnosis-copy"><h3>Outcome</h3><p>{inv.final_summary}</p></div>}
               </>
             ) : <div className="diagnosis-copy"><p>{pending ? 'The agent proposed an action for review.' :
               inv.final_summary ?? (finished ? 'Investigation finished.' : 'The agent is gathering evidence.')}</p></div>}
           </section>
-          {impact && <details className="original-alert"><summary>Original alert <ChevronDown size={14} /></summary><p>{inv.user_query}</p></details>}
+          {impact && <details className="original-alert"><summary><ChevronRight size={14} /> Original alert</summary><p>{inv.user_query}</p></details>}
         </div>
 
-        {inv.approvals.length > 0 && <div className="investigation-column">
+        {inv.approvals.length > 0 && <div className="approval-column">
           {inv.approvals.map((approval) => (
             <ApprovalCard key={approval.id} approval={approval} demo={demo} canDecide={canDecide}
               onDecide={(body) => onDecide(approval.id, body)} />
           ))}
         </div>}
-      </div>
 
-      <div className="evidence-stack">
-        {!!inv.claims?.length && <Disclosure icon={<ListChecks size={18} />} title="Evidence checks"
-          note={`${supported} of ${inv.claims.length} claims supported`}>
-          <ClaimsCard claims={inv.claims} meta={inv.claims_meta} />
-        </Disclosure>}
-        {onCheck && finished && !inv.claims?.length && <Card title="Evidence checks">
-          <ClaimsCard canCheck={!!inv.final_summary} onCheck={onCheck} />
-        </Card>}
-        {inv.tool_calls.length > 0 && <Disclosure icon={<Terminal size={18} />} title="Diagnostic logs"
-          note={`${inv.tool_calls.length} checks performed`}>
-          <ol className="tools-list">{inv.tool_calls.map((t, i) => <ToolRow key={i} t={t} />)}</ol>
-        </Disclosure>}
-        {!!inv.retrieved_docs?.length && <Disclosure icon={<BookOpen size={18} />} title="Related incidents and runbooks"
-          note={`${inv.retrieved_docs.length} sources consulted`}>
-          <ul className="documents-list">
-            {inv.retrieved_docs.map((d) => (
-              <li key={d.parent_doc_id}>
-                <details>
-                  <summary><Mono>{d.parent_doc_id}</Mono><span>{d.title ?? d.doc_type}</span><ChevronDown size={15} /></summary>
-                  <p className="body-copy">Retrieval score: {(d.rrf_score ?? d.score)?.toFixed(3) ?? 'Unavailable'}</p>
-                  {d.excerpt && <pre className="raw-output">{d.excerpt}</pre>}
-                </details>
-              </li>
-            ))}
-          </ul>
-        </Disclosure>}
+        <div className="evidence-stack">
+          {!!inv.claims?.length && <Disclosure icon={<ListChecks size={18} />} title="Evidence checks"
+            note={`${supported} of ${inv.claims.length} claims supported`}>
+            <ClaimsCard claims={inv.claims} meta={inv.claims_meta} />
+          </Disclosure>}
+          {onCheck && finished && !inv.claims?.length && <Card title="Evidence checks">
+            <ClaimsCard canCheck={!!inv.final_summary} onCheck={onCheck} />
+          </Card>}
+          {inv.tool_calls.length > 0 && <Disclosure icon={<Terminal size={18} />} title="Diagnostic logs"
+            note={`${inv.tool_calls.length} checks performed`}>
+            <ol className="tools-list">{inv.tool_calls.map((t, i) => <ToolRow key={i} t={t} />)}</ol>
+          </Disclosure>}
+          {!!inv.retrieved_docs?.length && <Disclosure icon={<BookOpen size={18} />} title="Related incidents and runbooks"
+            note={`${inv.retrieved_docs.length} sources consulted`}>
+            <ul className="documents-list">
+              {inv.retrieved_docs.map((d) => (
+                <li key={d.parent_doc_id}>
+                  <details>
+                    <summary><Mono>{d.parent_doc_id}</Mono><span>{d.title ?? d.doc_type}</span><ChevronDown size={15} /></summary>
+                    <p className="body-copy">Retrieval score: {(d.rrf_score ?? d.score)?.toFixed(3) ?? 'Unavailable'}</p>
+                    {d.excerpt && <pre className="raw-output">{d.excerpt}</pre>}
+                  </details>
+                </li>
+              ))}
+            </ul>
+          </Disclosure>}
+        </div>
       </div>
     </article>
   )
