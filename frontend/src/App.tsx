@@ -1,4 +1,4 @@
-import { ChevronRight, Info, Menu, RotateCcw, X } from 'lucide-react'
+import { ChevronRight, Menu, RotateCcw, X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { backendUp, live, type Role } from './api'
 import { DEMO } from './demo'
@@ -139,15 +139,14 @@ export default function App() {
             </div>
           </div>
         </header>
-        <main className="content">
-          {demo && <div className="demo-banner">
-            <span className="pill accent"><span className="status-dot" />Sample data</span>
+        {demo && <div className="demo-banner">
+            <span className="demo-label"><span className="status-dot" />Sample data</span>
             <p>Simulated incidents and actions. No live systems are connected.</p>
             <button className="text-button reset-button" onClick={reset}><RotateCcw size={15} /> Reset demo</button>
           </div>}
+        <main className="content">
           {!seenIntro && view === 'incidents' && <div className="intro">
-            <Info size={17} aria-hidden="true" />
-            <p>IncidentIQ investigates alerts, checks evidence, and asks for human approval before taking action.</p>
+            <p>The agent investigates the alert, checks its evidence, and waits for a human decision.</p>
             <button className="icon-button" onClick={dismissIntro} aria-label="Dismiss introduction"><X size={16} /></button>
           </div>}
           {err && <div className="error-notice" role="alert">{err}</div>}

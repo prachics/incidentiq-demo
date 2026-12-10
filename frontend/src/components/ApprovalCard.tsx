@@ -1,4 +1,4 @@
-import { Check, ChevronDown, LockKeyhole, ShieldCheck, X } from 'lucide-react'
+import { Check, ChevronDown, LockKeyhole, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Approval, DecisionBody } from '../types'
 import { Mono } from './ui'
@@ -67,11 +67,8 @@ export default function ApprovalCard({ approval, canDecide, demo, onDecide }: Pr
   return (
     <section className={`panel approval ${decided ? '' : 'approval-pending'}`} aria-labelledby={`approval-${approval.id}`}>
       <header className="approval-heading">
-        <span className={`section-icon ${decided ? 'decision-icon' : 'warning-icon'}`}><ShieldCheck size={19} /></span>
-        <div>
-          <h2 id={`approval-${approval.id}`} tabIndex={-1}>{decided ? 'Decision recorded' : 'Review recommended action'}</h2>
-          <p>{decided ? ACTIONS[approval.proposed_tool] ?? humanKey(approval.proposed_tool) : 'Human approval required'}</p>
-        </div>
+        <h2 id={`approval-${approval.id}`} tabIndex={-1}>{decided ? 'Decision recorded' : 'Review action'}</h2>
+        <span className="approval-id">{approval.id}</span>
       </header>
       {decided ? (
         <div className="approval-body">
@@ -82,6 +79,7 @@ export default function ApprovalCard({ approval, canDecide, demo, onDecide }: Pr
               {approval.rejection_reason && <p>{approval.rejection_reason}</p>}
             </div>
           </div>
+          <p className="receipt-action">{ACTIONS[approval.proposed_tool] ?? humanKey(approval.proposed_tool)}</p>
           {approved && Object.keys(submitted).length > 0 && <dl className="receipt-fields">
             {Object.entries(submitted).map(([key, value]) => (
               <div key={key}><dt>{humanKey(key)}</dt><dd>{typeof value === 'object' ? JSON.stringify(value) : String(value)}</dd></div>
@@ -91,7 +89,7 @@ export default function ApprovalCard({ approval, canDecide, demo, onDecide }: Pr
       ) : (
         <div className="approval-body">
           <p className="action-title">{ACTIONS[approval.proposed_tool] ?? humanKey(approval.proposed_tool)}</p>
-          <p className="body-copy">Review the settings below. IncidentIQ waits for your decision before proceeding.</p>
+          <p className="body-copy">Check the action settings before approving.</p>
           <div className="action-settings">
             <div className="settings-heading">
               <h3>Action settings</h3>

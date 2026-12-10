@@ -22,12 +22,11 @@ export default function Sidebar({ items, selected, onSelect, onStart, demo, view
     <aside id="workspace-menu" className={`sidebar ${open ? 'sidebar-open' : ''}`}>
       <div className="brand">
         <span className="brand-mark"><Activity size={20} /></span>
-        <span><strong>IncidentIQ</strong><small>Incident response</small></span>
+        <strong>IncidentIQ</strong>
         <button className="icon-button mobile-close" onClick={onClose} aria-label="Close menu"><X size={18} /></button>
       </div>
 
       <nav className="sidebar-nav" aria-label="Workspace">
-        <p className="rail-label">Workspace</p>
         <button type="button" aria-current={view === 'incidents' ? 'page' : undefined} onClick={() => onView('incidents')}>
           <Layers3 size={17} /> Incidents
         </button>
